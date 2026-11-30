@@ -26,24 +26,92 @@
 
     <section class="section">
       <h2>📅 Mark Attendance</h2>
-      <div>
-        <label>Select Date: </label>
-        <input type="date" id="attendanceDate" onchange="loadAttendanceForDate()">
+      <div class="toolbar">
+        <div class="field">
+          <label for="attendanceDate">Date</label>
+          <input type="date" id="attendanceDate" onchange="loadAttendanceForDate()">
+        </div>
+        <div class="field">
+          <label for="markClassFilter">Class</label>
+          <select id="markClassFilter" class="class-filter" onchange="displayAttendanceForm()">
+            <option value="">All classes</option>
+          </select>
+        </div>
+        <div class="field actions">
+          <button type="button" class="success" onclick="markAll('present')">✔ Mark all present</button>
+          <button type="button" class="danger" onclick="markAll('absent')">✖ Mark all absent</button>
+        </div>
       </div>
+      <div id="attendanceSummary" class="summary"></div>
       <div id="attendanceForm"></div>
     </section>
 
     <section class="section">
+      <h2>🔎 Attendance History</h2>
+      <div class="toolbar">
+        <div class="field">
+          <label for="filterFrom">From</label>
+          <input type="date" id="filterFrom">
+        </div>
+        <div class="field">
+          <label for="filterTo">To</label>
+          <input type="date" id="filterTo">
+        </div>
+        <div class="field">
+          <label for="filterClass">Class</label>
+          <select id="filterClass" class="class-filter">
+            <option value="">All classes</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filterStatus">Status</label>
+          <select id="filterStatus">
+            <option value="">All</option>
+            <option value="present">Present</option>
+            <option value="absent">Absent</option>
+          </select>
+        </div>
+        <div class="field actions">
+          <button type="button" onclick="filterAttendance()">Apply Filter</button>
+        </div>
+      </div>
+      <div class="quick-ranges">
+        <span>Quick range:</span>
+        <button type="button" class="link-btn" onclick="setQuickRange('today')">Today</button>
+        <button type="button" class="link-btn" onclick="setQuickRange('week')">Last 7 days</button>
+        <button type="button" class="link-btn" onclick="setQuickRange('month')">This month</button>
+      </div>
+      <div id="filterResults"></div>
+    </section>
+
+    <section class="section">
       <h2>📊 Reports</h2>
-      <div>
-        <label>From: </label>
-        <input type="date" id="reportFrom">
-        <label>To: </label>
-        <input type="date" id="reportTo">
-        <button onclick="generateReport()">Generate Report</button>
+      <div class="toolbar">
+        <div class="field">
+          <label for="reportFrom">From</label>
+          <input type="date" id="reportFrom">
+        </div>
+        <div class="field">
+          <label for="reportTo">To</label>
+          <input type="date" id="reportTo">
+        </div>
+        <div class="field">
+          <label for="reportClass">Class</label>
+          <select id="reportClass" class="class-filter">
+            <option value="">All classes</option>
+          </select>
+        </div>
+        <div class="field actions">
+          <button type="button" onclick="generateReport()">Generate Report</button>
+          <button type="button" class="success" id="exportCsvBtn" onclick="exportReportCSV()" disabled>⬇ Export CSV</button>
+        </div>
       </div>
       <div id="reportSection">
-        <canvas id="attendanceChart"></canvas>
+        <div id="reportSummary" class="report-summary"></div>
+        <div id="reportTable"></div>
+        <div id="chartContainer" hidden>
+          <canvas id="attendanceChart"></canvas>
+        </div>
       </div>
     </section>
   </div>

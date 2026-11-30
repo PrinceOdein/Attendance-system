@@ -191,3 +191,175 @@ input, select {
   color: #721c24;
   border: 1px solid #f5c6cb;
 }
+
+/* ---- Attendance recording interface ---- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  align-items: flex-end;
+}
+
+.toolbar .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 160px;
+}
+
+.toolbar .field.actions {
+  flex-direction: row;
+  gap: 10px;
+}
+
+.toolbar label {
+  font-size: 0.85em;
+  font-weight: 600;
+  color: #555;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #edf2f7;
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+.chip-present { background: #c6f6d5; color: #22543d; }
+.chip-absent { background: #fed7d7; color: #742a2a; }
+.chip-unmarked { background: #fefcbf; color: #744210; }
+
+.status-toggle {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.toggle-btn {
+  background: #edf2f7;
+  color: #4a5568;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.toggle-btn:hover { background: #e2e8f0; }
+.toggle-btn.active.present { background: #38a169; color: white; }
+.toggle-btn.active.absent { background: #e53e3e; color: white; }
+
+.not-marked {
+  font-size: 0.8em;
+  color: #b7791f;
+  font-style: italic;
+}
+
+tr.row-present td:first-child { border-left: 4px solid #38a169; }
+tr.row-absent td:first-child { border-left: 4px solid #e53e3e; }
+tr.row-unmarked td:first-child { border-left: 4px solid #ecc94b; }
+
+/* ---- Attendance history filter ---- */
+.quick-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+  font-size: 0.9em;
+  color: #555;
+}
+
+button.link-btn {
+  background: none;
+  color: #667eea;
+  padding: 2px 6px;
+  font-size: 0.95em;
+  text-decoration: underline;
+}
+
+button.link-btn:hover { background: #edf2f7; }
+
+.result-count {
+  margin-top: 15px;
+  font-weight: 600;
+  color: #4a5568;
+}
+
+.empty {
+  margin-top: 15px;
+  color: #718096;
+  font-style: italic;
+}
+
+/* ---- Attendance percentage ---- */
+.pct-badge {
+  display: inline-block;
+  min-width: 56px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pct-good { background: #c6f6d5; color: #22543d; }
+.pct-warn { background: #fefcbf; color: #744210; }
+.pct-bad { background: #fed7d7; color: #742a2a; }
+.pct-none { background: #edf2f7; color: #718096; }
+
+.pct-detail {
+  margin-left: 6px;
+  color: #718096;
+}
+
+/* ---- Attendance reports ---- */
+.report-summary h3 {
+  margin-top: 20px;
+}
+
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 8px;
+  background: #f7fafc;
+  border-left: 4px solid #667eea;
+}
+
+.stat-card.warn { border-left-color: #e53e3e; }
+.stat-card.good { border-left-color: #38a169; }
+
+.stat-value {
+  font-size: 1.6em;
+  font-weight: 700;
+}
+
+.stat-label {
+  font-size: 0.85em;
+  color: #718096;
+}
+
+tr.row-low { background: #fff5f5; }
+
+.legend {
+  margin-top: 8px;
+  font-size: 0.85em;
+  color: #718096;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
