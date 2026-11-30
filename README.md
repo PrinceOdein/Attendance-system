@@ -48,3 +48,14 @@ MIT License – free to use, modify, distribute.
 ---
 
 Built with ❤️ using pure web technologies for instant deployment anywhere!
+
+## 🛠️ Modifications (student-modifications branch)
+
+| Feature | What changed |
+|---|---|
+| **Attendance recording** | Present/Absent toggle buttons instead of a dropdown, "Mark all present/absent", class filter, live present/absent/not-marked counts, unmarked students no longer silently shown as absent, future dates blocked |
+| **Date-based filtering** | New *Attendance History* section: filter records by date range, class and status, with Today / Last 7 days / This month shortcuts |
+| **Attendance percentage** | Calculated only over days the student was actually marked (the original counted weekends and unrecorded days as absences), no more `NaN%`, overall % shown for every student, colour-coded against a 75% threshold |
+| **Attendance reports** | Fixed "Present Days" always showing 0, fixed the chart disappearing on the second report, added absent/marked columns, summary cards (average, below 75%, perfect attendance), class filter, low-attendance highlighting and CSV export |
+
+**Bug fixes along the way:** the attendance form was empty on first load, newly added students didn't appear in the attendance form until the page was reloaded, and dates were calculated in UTC instead of local time.
