@@ -191,3 +191,75 @@ input, select {
   color: #721c24;
   border: 1px solid #f5c6cb;
 }
+
+/* ---- Attendance recording interface ---- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  align-items: flex-end;
+}
+
+.toolbar .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 160px;
+}
+
+.toolbar .field.actions {
+  flex-direction: row;
+  gap: 10px;
+}
+
+.toolbar label {
+  font-size: 0.85em;
+  font-weight: 600;
+  color: #555;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #edf2f7;
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+.chip-present { background: #c6f6d5; color: #22543d; }
+.chip-absent { background: #fed7d7; color: #742a2a; }
+.chip-unmarked { background: #fefcbf; color: #744210; }
+
+.status-toggle {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.toggle-btn {
+  background: #edf2f7;
+  color: #4a5568;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.toggle-btn:hover { background: #e2e8f0; }
+.toggle-btn.active.present { background: #38a169; color: white; }
+.toggle-btn.active.absent { background: #e53e3e; color: white; }
+
+.not-marked {
+  font-size: 0.8em;
+  color: #b7791f;
+  font-style: italic;
+}
+
+tr.row-present td:first-child { border-left: 4px solid #38a169; }
+tr.row-absent td:first-child { border-left: 4px solid #e53e3e; }
+tr.row-unmarked td:first-child { border-left: 4px solid #ecc94b; }

@@ -26,10 +26,23 @@
 
     <section class="section">
       <h2>📅 Mark Attendance</h2>
-      <div>
-        <label>Select Date: </label>
-        <input type="date" id="attendanceDate" onchange="loadAttendanceForDate()">
+      <div class="toolbar">
+        <div class="field">
+          <label for="attendanceDate">Date</label>
+          <input type="date" id="attendanceDate" onchange="loadAttendanceForDate()">
+        </div>
+        <div class="field">
+          <label for="markClassFilter">Class</label>
+          <select id="markClassFilter" class="class-filter" onchange="displayAttendanceForm()">
+            <option value="">All classes</option>
+          </select>
+        </div>
+        <div class="field actions">
+          <button type="button" class="success" onclick="markAll('present')">✔ Mark all present</button>
+          <button type="button" class="danger" onclick="markAll('absent')">✖ Mark all absent</button>
+        </div>
       </div>
+      <div id="attendanceSummary" class="summary"></div>
       <div id="attendanceForm"></div>
     </section>
 

@@ -1,34 +1,89 @@
 let students = [];
 let attendanceData = {}; 
-let currentDate = new Date().toISOString().split('T')[0];
+let currentDate = todayISO();
 let chart = null;
 
 document.addEventListener('DOMContentLoaded', function() {
-  loadStudents();
-  document.getElementById('attendanceDate').value = currentDate;
+  const dateInput = document.getElementById('attendanceDate');
+  dateInput.value = currentDate;
+  dateInput.max = currentDate; // attendance cannot be marked for future dates
   loadAttendanceForDate();
-  document.getElementById('reportFrom').value = new Date(new Date().setMonth(new Date().getMonth() - 1)).toISOString().split('T')[0];
+  const monthAgo = new Date();
+  monthAgo.setMonth(monthAgo.getMonth() - 1);
+  document.getElementById('reportFrom').value = toISODate(monthAgo);
   document.getElementById('reportTo').value = currentDate;
+  loadStudents();
 });
+
+// Local date as YYYY-MM-DD. toISOString() uses UTC, which shows the wrong
+// day for anyone ahead of/behind UTC around midnight.
+function toISODate(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function todayISO() {
+  return toISODate(new Date());
+}
+
+function formatDate(iso) {
+  return new Date(iso + 'T00:00:00').toLocaleDateString(undefined, {
+    weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'
+  });
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 function loadStudents() {
   const savedStudents = localStorage.getItem('students');
   if (savedStudents) {
     students = JSON.parse(savedStudents);
+    refreshAll();
   } else {
     fetch('students.json')
       .then(response => response.json())
       .then(data => {
         students = data;
         localStorage.setItem('students', JSON.stringify(students));
-        displayStudents();
+        refreshAll();
       })
       .catch(() => {
         students = [];
-        displayStudents();
+        refreshAll();
       });
   }
+}
+
+// Re-render everything that depends on the student list.
+function refreshAll() {
   displayStudents();
+  populateClassFilters();
+  displayAttendanceForm();
+}
+
+function getClasses() {
+  return [...new Set(students.map(s => s.class))].sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true }));
+}
+
+// Fills every <select class="class-filter"> with the classes that exist,
+// keeping whatever the user had selected.
+function populateClassFilters() {
+  document.querySelectorAll('.class-filter').forEach(select => {
+    const selected = select.value;
+    select.innerHTML = '<option value="">All classes</option>' +
+      getClasses().map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    select.value = getClasses().includes(selected) ? selected : '';
+  });
 }
 
 function displayStudents() {
@@ -82,7 +137,7 @@ document.getElementById('studentForm').addEventListener('submit', function(e) {
   }
 
   localStorage.setItem('students', JSON.stringify(students));
-  displayStudents();
+  refreshAll();
   closeAddStudentModal();
   document.getElementById('studentForm').reset();
 });
@@ -96,15 +151,24 @@ function loadAttendanceForDate() {
   displayAttendanceForm();
 }
 
+function studentsForMarking() {
+  const cls = document.getElementById('markClassFilter').value;
+  return cls ? students.filter(s => s.class === cls) : students;
+}
+
 function displayAttendanceForm() {
   const container = document.getElementById('attendanceForm');
   if (students.length === 0) {
     container.innerHTML = '<p>Add students first to mark attendance.</p>';
+    updateAttendanceSummary();
     return;
   }
-  
+
+  const list = studentsForMarking();
+  const day = attendanceData[currentDate] || {};
+
   container.innerHTML = `
-    <h3>Attendance for ${currentDate}</h3>
+    <h3>Attendance for ${formatDate(currentDate)}</h3>
     <table>
       <thead>
         <tr>
@@ -115,18 +179,22 @@ function displayAttendanceForm() {
         </tr>
       </thead>
       <tbody>
-        ${students.map(student => {
-          const status = attendanceData[currentDate]?.[student.id] || 'absent';
+        ${list.map(student => {
+          const status = day[student.id]; // 'present' | 'absent' | undefined (not marked)
+          const id = escapeHtml(student.id);
           return `
-            <tr>
-              <td>${student.id}</td>
-              <td>${student.name}</td>
-              <td>${student.class}</td>
+            <tr class="${status ? 'row-' + status : 'row-unmarked'}">
+              <td>${id}</td>
+              <td>${escapeHtml(student.name)}</td>
+              <td>${escapeHtml(student.class)}</td>
               <td>
-                <select onchange="updateAttendance('${student.id}', this.value)">
-                  <option value="absent" ${status === 'absent' ? 'selected' : ''}>Absent</option>
-                  <option value="present" ${status === 'present' ? 'selected' : ''}>Present</option>
-                </select>
+                <div class="status-toggle">
+                  <button type="button" class="toggle-btn ${status === 'present' ? 'active present' : ''}"
+                    onclick="updateAttendance('${id}', 'present')">✔ Present</button>
+                  <button type="button" class="toggle-btn ${status === 'absent' ? 'active absent' : ''}"
+                    onclick="updateAttendance('${id}', 'absent')">✖ Absent</button>
+                  ${status ? '' : '<span class="not-marked">Not marked</span>'}
+                </div>
               </td>
             </tr>
           `;
@@ -134,6 +202,26 @@ function displayAttendanceForm() {
       </tbody>
     </table>
   `;
+  updateAttendanceSummary();
+}
+
+function updateAttendanceSummary() {
+  const box = document.getElementById('attendanceSummary');
+  const list = studentsForMarking();
+  const day = attendanceData[currentDate] || {};
+  const present = list.filter(s => day[s.id] === 'present').length;
+  const absent = list.filter(s => day[s.id] === 'absent').length;
+  const unmarked = list.length - present - absent;
+  box.innerHTML = `
+    <span class="chip chip-present">Present: ${present}</span>
+    <span class="chip chip-absent">Absent: ${absent}</span>
+    <span class="chip chip-unmarked">Not marked: ${unmarked}</span>
+    <span class="chip">Total: ${list.length}</span>
+  `;
+}
+
+function saveAttendance() {
+  localStorage.setItem('attendanceData', JSON.stringify(attendanceData));
 }
 
 function updateAttendance(studentId, status) {
@@ -141,8 +229,23 @@ function updateAttendance(studentId, status) {
     attendanceData[currentDate] = {};
   }
   attendanceData[currentDate][studentId] = status;
-  localStorage.setItem('attendanceData', JSON.stringify(attendanceData));
-  showMessage('Attendance updated!', 'success');
+  saveAttendance();
+  displayAttendanceForm();
+}
+
+function markAll(status) {
+  const list = studentsForMarking();
+  if (list.length === 0) {
+    showMessage('No students to mark.', 'error');
+    return;
+  }
+  if (!attendanceData[currentDate]) {
+    attendanceData[currentDate] = {};
+  }
+  list.forEach(s => { attendanceData[currentDate][s.id] = status; });
+  saveAttendance();
+  displayAttendanceForm();
+  showMessage(`Marked ${list.length} student(s) ${status} for ${formatDate(currentDate)}.`, 'success');
 }
 
 function generateReport() {
@@ -286,8 +389,7 @@ function deleteStudent(id) {
   if (confirm('Are you sure you want to delete this student?')) {
     students = students.filter(s => s.id !== id);
     localStorage.setItem('students', JSON.stringify(students));
-    displayStudents();
-    loadAttendanceForDate(); // Refresh attendance form
+    refreshAll();
     showMessage('Student deleted successfully!', 'success');
   }
 }
