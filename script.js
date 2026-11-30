@@ -101,21 +101,29 @@ function displayStudents() {
           <th>ID</th>
           <th>Name</th>
           <th>Class</th>
+          <th>Overall Attendance</th>
           <th>Actions</th>
         </tr>
       </thead>
       <tbody>
-        ${students.map(student => `
+        ${students.map(student => {
+          const stats = calculateAttendance(student.id);
+          return `
           <tr>
             <td>${student.id}</td>
             <td>${student.name}</td>
             <td>${student.class}</td>
             <td>
+              ${percentageBadge(stats.percentage)}
+              <small class="pct-detail">${stats.present}/${stats.markedDays} days</small>
+            </td>
+            <td>
               <button onclick="editStudent('${student.id}')">Edit</button>
               <button class="danger" onclick="deleteStudent('${student.id}')">Delete</button>
             </td>
           </tr>
-        `).join('')}
+        `;
+        }).join('')}
       </tbody>
     </table>
   `;
@@ -224,6 +232,7 @@ function updateAttendanceSummary() {
 
 function saveAttendance() {
   localStorage.setItem('attendanceData', JSON.stringify(attendanceData));
+  displayStudents(); // keep overall attendance % up to date
 }
 
 function updateAttendance(studentId, status) {
@@ -336,53 +345,73 @@ function filterAttendance() {
   `;
 }
 
+// ---- Attendance percentage calculation ----
+
+const ATTENDANCE_THRESHOLD = 75; // minimum acceptable attendance %
+
+// Attendance stats for one student between from and to (inclusive).
+// Omit from/to for all-time stats.
+//
+// Only days on which this student was actually marked count. The original
+// version divided by every calendar day in the range, so weekends, holidays
+// and days before a student was enrolled all dragged the percentage down.
+function calculateAttendance(studentId, from = '0000-00-00', to = '9999-12-31') {
+  let present = 0;
+  let absent = 0;
+  recordedDatesBetween(from, to).forEach(date => {
+    const status = attendanceData[date][studentId];
+    if (status === 'present') present++;
+    else if (status === 'absent') absent++;
+  });
+  const markedDays = present + absent;
+  return {
+    present,
+    absent,
+    markedDays,
+    // null = no attendance recorded yet (avoids dividing by zero / NaN%)
+    percentage: markedDays === 0 ? null : Math.round((present / markedDays) * 1000) / 10
+  };
+}
+
+function percentageClass(pct) {
+  if (pct === null) return 'pct-none';
+  if (pct >= ATTENDANCE_THRESHOLD) return 'pct-good';
+  if (pct >= 50) return 'pct-warn';
+  return 'pct-bad';
+}
+
+function formatPercentage(pct) {
+  return pct === null ? '—' : `${pct}%`;
+}
+
+function percentageBadge(pct) {
+  return `<span class="pct-badge ${percentageClass(pct)}">${formatPercentage(pct)}</span>`;
+}
+
 function generateReport() {
   const fromDate = document.getElementById('reportFrom').value;
   const toDate = document.getElementById('reportTo').value;
-  
-  if (!fromDate || !toDate) {
-    showMessage('Please select date range.', 'error');
+
+  const error = validateDateRange(fromDate, toDate);
+  if (error) {
+    showMessage(error, 'error');
     return;
   }
 
-  const dateRange = getDatesBetween(fromDate, toDate);
-  const presentCounts = {};
-  const totalDays = dateRange.length;
+  const sessionDays = recordedDatesBetween(fromDate, toDate).length;
+  const reportRows = students.map(s => {
+    const stats = calculateAttendance(s.id, fromDate, toDate);
+    return { ...s, ...stats, presentDays: stats.present, attendance: stats.percentage };
+  }).sort((a, b) => (b.attendance ?? -1) - (a.attendance ?? -1));
 
-  students.forEach(student => {
-    let present = 0;
-    dateRange.forEach(date => {
-      if (attendanceData[date]?.[student.id] === 'present') {
-        present++;
-      }
-    });
-    presentCounts[student.id] = present;
-  });
-
-  const sortedStudents = students.map(s => ({
-    ...s,
-    attendance: Math.round((presentCounts[s.id] / totalDays) * 100)
-  })).sort((a, b) => b.attendance - a.attendance);
-
-  displayReportTable(sortedStudents, totalDays);
-  createAttendanceChart(presentCounts, totalDays);
-}
-
-function getDatesBetween(start, end) {
-  const dates = [];
-  let current = new Date(start);
-  const endDate = new Date(end);
-  while (current <= endDate) {
-    dates.push(current.toISOString().split('T')[0]);
-    current.setDate(current.getDate() + 1);
-  }
-  return dates;
+  displayReportTable(reportRows, sessionDays);
+  createAttendanceChart(reportRows);
 }
 
 function displayReportTable(studentsData, totalDays) {
   const container = document.getElementById('reportSection');
   const tableHtml = `
-    <h3>Attendance Report (${totalDays} days)</h3>
+    <h3>Attendance Report (${totalDays} day(s) with attendance recorded)</h3>
     <table>
       <thead>
         <tr>
@@ -400,7 +429,7 @@ function displayReportTable(studentsData, totalDays) {
             <td>${student.name}</td>
             <td>${student.class}</td>
             <td>${student.presentDays || 0}</td>
-            <td>${student.attendance}%</td>
+            <td>${percentageBadge(student.attendance)}</td>
           </tr>
         `).join('')}
       </tbody>
@@ -409,12 +438,12 @@ function displayReportTable(studentsData, totalDays) {
   container.innerHTML = tableHtml + (document.getElementById('chartContainer') ? '' : '<div id="chartContainer"><canvas id="attendanceChart"></canvas></div>');
 }
 
-function createAttendanceChart(presentCounts, totalDays) {
+function createAttendanceChart(reportRows) {
   const ctx = document.getElementById('attendanceChart')?.getContext('2d');
   if (!ctx) return;
 
-  const labels = students.map(s => s.name);
-  const data = students.map(s => (presentCounts[s.id] / totalDays) * 100);
+  const labels = reportRows.map(s => s.name);
+  const data = reportRows.map(s => s.attendance ?? 0);
 
   if (chart) {
     chart.destroy();
