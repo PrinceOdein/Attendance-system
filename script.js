@@ -12,6 +12,8 @@ document.addEventListener('DOMContentLoaded', function() {
   monthAgo.setMonth(monthAgo.getMonth() - 1);
   document.getElementById('reportFrom').value = toISODate(monthAgo);
   document.getElementById('reportTo').value = currentDate;
+  document.getElementById('filterFrom').value = toISODate(monthAgo);
+  document.getElementById('filterTo').value = currentDate;
   loadStudents();
 });
 
@@ -246,6 +248,92 @@ function markAll(status) {
   saveAttendance();
   displayAttendanceForm();
   showMessage(`Marked ${list.length} student(s) ${status} for ${formatDate(currentDate)}.`, 'success');
+}
+
+// ---- Date-based attendance filtering ----
+
+// Validates a from/to pair. Returns an error message, or null if valid.
+function validateDateRange(from, to) {
+  if (!from || !to) return 'Please select both a start and an end date.';
+  if (from > to) return 'The start date must be on or before the end date.';
+  return null;
+}
+
+// Dates that have attendance recorded, between from and to inclusive.
+// ISO dates (YYYY-MM-DD) sort correctly as plain strings.
+function recordedDatesBetween(from, to) {
+  return Object.keys(attendanceData)
+    .filter(date => date >= from && date <= to)
+    .sort();
+}
+
+function setQuickRange(range) {
+  const today = new Date();
+  let from = new Date(today);
+  if (range === 'week') {
+    from.setDate(today.getDate() - 6);
+  } else if (range === 'month') {
+    from = new Date(today.getFullYear(), today.getMonth(), 1);
+  }
+  document.getElementById('filterFrom').value = toISODate(from);
+  document.getElementById('filterTo').value = toISODate(today);
+  filterAttendance();
+}
+
+function filterAttendance() {
+  const from = document.getElementById('filterFrom').value;
+  const to = document.getElementById('filterTo').value;
+  const cls = document.getElementById('filterClass').value;
+  const status = document.getElementById('filterStatus').value;
+  const container = document.getElementById('filterResults');
+
+  const error = validateDateRange(from, to);
+  if (error) {
+    showMessage(error, 'error');
+    return;
+  }
+
+  const rows = [];
+  recordedDatesBetween(from, to).reverse().forEach(date => {
+    Object.entries(attendanceData[date]).forEach(([studentId, st]) => {
+      const student = students.find(s => s.id === studentId);
+      if (!student) return; // student was deleted
+      if (cls && student.class !== cls) return;
+      if (status && st !== status) return;
+      rows.push({ date, student, status: st });
+    });
+  });
+
+  if (rows.length === 0) {
+    container.innerHTML = '<p class="empty">No attendance records match this filter.</p>';
+    return;
+  }
+
+  container.innerHTML = `
+    <p class="result-count">${rows.length} record(s) found</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Class</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(r => `
+          <tr>
+            <td>${formatDate(r.date)}</td>
+            <td>${escapeHtml(r.student.id)}</td>
+            <td>${escapeHtml(r.student.name)}</td>
+            <td>${escapeHtml(r.student.class)}</td>
+            <td><span class="chip chip-${r.status}">${r.status === 'present' ? 'Present' : 'Absent'}</span></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
 }
 
 function generateReport() {

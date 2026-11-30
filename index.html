@@ -47,6 +47,44 @@
     </section>
 
     <section class="section">
+      <h2>🔎 Attendance History</h2>
+      <div class="toolbar">
+        <div class="field">
+          <label for="filterFrom">From</label>
+          <input type="date" id="filterFrom">
+        </div>
+        <div class="field">
+          <label for="filterTo">To</label>
+          <input type="date" id="filterTo">
+        </div>
+        <div class="field">
+          <label for="filterClass">Class</label>
+          <select id="filterClass" class="class-filter">
+            <option value="">All classes</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filterStatus">Status</label>
+          <select id="filterStatus">
+            <option value="">All</option>
+            <option value="present">Present</option>
+            <option value="absent">Absent</option>
+          </select>
+        </div>
+        <div class="field actions">
+          <button type="button" onclick="filterAttendance()">Apply Filter</button>
+        </div>
+      </div>
+      <div class="quick-ranges">
+        <span>Quick range:</span>
+        <button type="button" class="link-btn" onclick="setQuickRange('today')">Today</button>
+        <button type="button" class="link-btn" onclick="setQuickRange('week')">Last 7 days</button>
+        <button type="button" class="link-btn" onclick="setQuickRange('month')">This month</button>
+      </div>
+      <div id="filterResults"></div>
+    </section>
+
+    <section class="section">
       <h2>📊 Reports</h2>
       <div>
         <label>From: </label>

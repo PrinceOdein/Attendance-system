@@ -263,3 +263,36 @@ input, select {
 tr.row-present td:first-child { border-left: 4px solid #38a169; }
 tr.row-absent td:first-child { border-left: 4px solid #e53e3e; }
 tr.row-unmarked td:first-child { border-left: 4px solid #ecc94b; }
+
+/* ---- Attendance history filter ---- */
+.quick-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+  font-size: 0.9em;
+  color: #555;
+}
+
+button.link-btn {
+  background: none;
+  color: #667eea;
+  padding: 2px 6px;
+  font-size: 0.95em;
+  text-decoration: underline;
+}
+
+button.link-btn:hover { background: #edf2f7; }
+
+.result-count {
+  margin-top: 15px;
+  font-weight: 600;
+  color: #4a5568;
+}
+
+.empty {
+  margin-top: 15px;
+  color: #718096;
+  font-style: italic;
+}
