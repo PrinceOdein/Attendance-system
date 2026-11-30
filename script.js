@@ -2,6 +2,7 @@ let students = [];
 let attendanceData = {}; 
 let currentDate = todayISO();
 let chart = null;
+let lastReport = null; // most recent report, used for CSV export
 
 document.addEventListener('DOMContentLoaded', function() {
   const dateInput = document.getElementById('attendanceDate');
@@ -391,6 +392,7 @@ function percentageBadge(pct) {
 function generateReport() {
   const fromDate = document.getElementById('reportFrom').value;
   const toDate = document.getElementById('reportTo').value;
+  const cls = document.getElementById('reportClass').value;
 
   const error = validateDateRange(fromDate, toDate);
   if (error) {
@@ -399,78 +401,160 @@ function generateReport() {
   }
 
   const sessionDays = recordedDatesBetween(fromDate, toDate).length;
-  const reportRows = students.map(s => {
-    const stats = calculateAttendance(s.id, fromDate, toDate);
-    return { ...s, ...stats, presentDays: stats.present, attendance: stats.percentage };
-  }).sort((a, b) => (b.attendance ?? -1) - (a.attendance ?? -1));
+  const reportRows = students
+    .filter(s => !cls || s.class === cls)
+    .map(s => {
+      const stats = calculateAttendance(s.id, fromDate, toDate);
+      return { ...s, ...stats, presentDays: stats.present, attendance: stats.percentage };
+    })
+    .sort((a, b) => (b.attendance ?? -1) - (a.attendance ?? -1));
 
+  lastReport = { fromDate, toDate, cls, sessionDays, rows: reportRows };
+  document.getElementById('exportCsvBtn').disabled = reportRows.length === 0;
+
+  displayReportSummary(lastReport);
   displayReportTable(reportRows, sessionDays);
   createAttendanceChart(reportRows);
 }
 
-function displayReportTable(studentsData, totalDays) {
-  const container = document.getElementById('reportSection');
-  const tableHtml = `
-    <h3>Attendance Report (${totalDays} day(s) with attendance recorded)</h3>
+function displayReportSummary(report) {
+  const box = document.getElementById('reportSummary');
+  const withData = report.rows.filter(r => r.attendance !== null);
+  const average = withData.length
+    ? Math.round(withData.reduce((sum, r) => sum + r.attendance, 0) / withData.length * 10) / 10
+    : null;
+  const below = withData.filter(r => r.attendance < ATTENDANCE_THRESHOLD).length;
+  const perfect = withData.filter(r => r.attendance === 100).length;
+
+  box.innerHTML = `
+    <h3>Attendance Report: ${formatDate(report.fromDate)} to ${formatDate(report.toDate)}
+      ${report.cls ? `· Class ${escapeHtml(report.cls)}` : '· All classes'}</h3>
+    <div class="stat-cards">
+      <div class="stat-card"><span class="stat-value">${report.rows.length}</span><span class="stat-label">Students</span></div>
+      <div class="stat-card"><span class="stat-value">${report.sessionDays}</span><span class="stat-label">Days recorded</span></div>
+      <div class="stat-card"><span class="stat-value">${formatPercentage(average)}</span><span class="stat-label">Average attendance</span></div>
+      <div class="stat-card warn"><span class="stat-value">${below}</span><span class="stat-label">Below ${ATTENDANCE_THRESHOLD}%</span></div>
+      <div class="stat-card good"><span class="stat-value">${perfect}</span><span class="stat-label">Perfect (100%)</span></div>
+    </div>
+  `;
+}
+
+function displayReportTable(rows, sessionDays) {
+  const container = document.getElementById('reportTable');
+  if (rows.length === 0) {
+    container.innerHTML = '<p class="empty">No students in this selection.</p>';
+    return;
+  }
+  if (sessionDays === 0) {
+    container.innerHTML = '<p class="empty">No attendance was recorded in this date range.</p>';
+    return;
+  }
+  container.innerHTML = `
     <table>
       <thead>
         <tr>
+          <th>#</th>
           <th>ID</th>
           <th>Name</th>
           <th>Class</th>
-          <th>Present Days</th>
+          <th>Present</th>
+          <th>Absent</th>
+          <th>Days Marked</th>
           <th>Percentage</th>
         </tr>
       </thead>
       <tbody>
-        ${studentsData.map(student => `
-          <tr>
-            <td>${student.id}</td>
-            <td>${student.name}</td>
-            <td>${student.class}</td>
-            <td>${student.presentDays || 0}</td>
-            <td>${percentageBadge(student.attendance)}</td>
+        ${rows.map((r, i) => `
+          <tr class="${r.attendance !== null && r.attendance < ATTENDANCE_THRESHOLD ? 'row-low' : ''}">
+            <td>${i + 1}</td>
+            <td>${escapeHtml(r.id)}</td>
+            <td>${escapeHtml(r.name)}</td>
+            <td>${escapeHtml(r.class)}</td>
+            <td>${r.present}</td>
+            <td>${r.absent}</td>
+            <td>${r.markedDays}</td>
+            <td>${percentageBadge(r.attendance)}</td>
           </tr>
         `).join('')}
       </tbody>
     </table>
+    <p class="legend">Rows highlighted in red are below the ${ATTENDANCE_THRESHOLD}% attendance requirement.</p>
   `;
-  container.innerHTML = tableHtml + (document.getElementById('chartContainer') ? '' : '<div id="chartContainer"><canvas id="attendanceChart"></canvas></div>');
 }
 
-function createAttendanceChart(reportRows) {
-  const ctx = document.getElementById('attendanceChart')?.getContext('2d');
-  if (!ctx) return;
-
-  const labels = reportRows.map(s => s.name);
-  const data = reportRows.map(s => s.attendance ?? 0);
+function createAttendanceChart(rows) {
+  const chartBox = document.getElementById('chartContainer');
+  const chartRows = rows.filter(r => r.attendance !== null);
 
   if (chart) {
     chart.destroy();
+    chart = null;
   }
+  if (chartRows.length === 0 || typeof Chart === 'undefined') {
+    chartBox.hidden = true;
+    return;
+  }
+  chartBox.hidden = false;
 
-  chart = new Chart(ctx, {
+  const colours = chartRows.map(r =>
+    r.attendance >= ATTENDANCE_THRESHOLD ? 'rgba(56, 161, 105, 0.7)'
+      : r.attendance >= 50 ? 'rgba(214, 158, 46, 0.7)'
+      : 'rgba(229, 62, 62, 0.7)');
+
+  chart = new Chart(document.getElementById('attendanceChart'), {
     type: 'bar',
     data: {
-      labels: labels,
+      labels: chartRows.map(r => r.name),
       datasets: [{
         label: 'Attendance %',
-        data: data,
-        backgroundColor: 'rgba(102, 126, 234, 0.6)',
-        borderColor: 'rgba(102, 126, 234, 1)',
-        borderWidth: 1
+        data: chartRows.map(r => r.attendance),
+        backgroundColor: colours,
+        borderWidth: 0
       }]
     },
     options: {
       responsive: true,
-      scales: {
-        y: {
-          beginAtZero: true,
-          max: 100
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const r = chartRows[ctx.dataIndex];
+              return `${r.attendance}% (${r.present}/${r.markedDays} days)`;
+            }
+          }
         }
+      },
+      scales: {
+        y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }
       }
     }
   });
+}
+
+function exportReportCSV() {
+  if (!lastReport || lastReport.rows.length === 0) {
+    showMessage('Generate a report first.', 'error');
+    return;
+  }
+  const quote = v => `"${String(v).replace(/"/g, '""')}"`;
+  const header = ['ID', 'Name', 'Class', 'Present', 'Absent', 'Days Marked', 'Attendance %'];
+  const lines = lastReport.rows.map(r => [
+    r.id, r.name, r.class, r.present, r.absent, r.markedDays,
+    r.attendance === null ? '' : r.attendance
+  ].map(quote).join(','));
+  const csv = [header.map(quote).join(','), ...lines].join('\r\n');
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `attendance-report_${lastReport.fromDate}_to_${lastReport.toDate}${lastReport.cls ? '_' + lastReport.cls : ''}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(link.href);
+  showMessage('Report exported as CSV.', 'success');
 }
 
 function openAddStudentModal(editStudent = null) {

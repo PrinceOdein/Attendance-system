@@ -316,3 +316,50 @@ button.link-btn:hover { background: #edf2f7; }
   margin-left: 6px;
   color: #718096;
 }
+
+/* ---- Attendance reports ---- */
+.report-summary h3 {
+  margin-top: 20px;
+}
+
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 8px;
+  background: #f7fafc;
+  border-left: 4px solid #667eea;
+}
+
+.stat-card.warn { border-left-color: #e53e3e; }
+.stat-card.good { border-left-color: #38a169; }
+
+.stat-value {
+  font-size: 1.6em;
+  font-weight: 700;
+}
+
+.stat-label {
+  font-size: 0.85em;
+  color: #718096;
+}
+
+tr.row-low { background: #fff5f5; }
+
+.legend {
+  margin-top: 8px;
+  font-size: 0.85em;
+  color: #718096;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

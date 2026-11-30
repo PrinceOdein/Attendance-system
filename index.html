@@ -86,15 +86,32 @@
 
     <section class="section">
       <h2>📊 Reports</h2>
-      <div>
-        <label>From: </label>
-        <input type="date" id="reportFrom">
-        <label>To: </label>
-        <input type="date" id="reportTo">
-        <button onclick="generateReport()">Generate Report</button>
+      <div class="toolbar">
+        <div class="field">
+          <label for="reportFrom">From</label>
+          <input type="date" id="reportFrom">
+        </div>
+        <div class="field">
+          <label for="reportTo">To</label>
+          <input type="date" id="reportTo">
+        </div>
+        <div class="field">
+          <label for="reportClass">Class</label>
+          <select id="reportClass" class="class-filter">
+            <option value="">All classes</option>
+          </select>
+        </div>
+        <div class="field actions">
+          <button type="button" onclick="generateReport()">Generate Report</button>
+          <button type="button" class="success" id="exportCsvBtn" onclick="exportReportCSV()" disabled>⬇ Export CSV</button>
+        </div>
       </div>
       <div id="reportSection">
-        <canvas id="attendanceChart"></canvas>
+        <div id="reportSummary" class="report-summary"></div>
+        <div id="reportTable"></div>
+        <div id="chartContainer" hidden>
+          <canvas id="attendanceChart"></canvas>
+        </div>
       </div>
     </section>
   </div>
